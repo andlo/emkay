@@ -13,6 +13,7 @@ requires-python = ">=3.11"
 dependencies = [
     "unseenet @ git+https://github.com/unseenet/unseenet.git",
     "ovos-bus-client>=1.0.0",
+    "ovos-bus-names>=0.1.0a1",
     "lingua-language-detector>=2.0",
     "trafilatura>=1.12",          # the text of an article he is asked about (reader.py)
 ]

@@ -75,6 +75,7 @@ class Ovos:
 
     def _ask(self, text: str, lang: str, session_id: str) -> list[str]:
         from ovos_bus_client.message import Message
+        from ovos_bus_names import on_both
         with self._lock:                    # one utterance at a time: one small CPU
             bus = self._client()
             said: list[str] = []
@@ -92,9 +93,9 @@ class Ovos:
                 if mine(m):
                     done.set()
 
-            bus.on("speak", on_speak)
-            for ev in DONE:
-                bus.on(ev, on_done)
+            # under the old names and the ovos.* ones (ovos.utterance.speak,
+            # ovos.intent.unmatched) that OVOS' alpha channel sends: once
+            offs = [on_both(bus, "speak", on_speak)] + [on_both(bus, ev, on_done) for ev in DONE]
             try:
                 tag = LANGS.get(lang, "en-US")
                 bus.emit(Message("recognizer_loop:utterance",
@@ -105,9 +106,8 @@ class Ovos:
                     log.warning("OVOS did not finish within %ss", self.timeout)
                 time.sleep(0.5)             # a skill may speak right after it reports done
             finally:
-                bus.remove("speak", on_speak)
-                for ev in DONE:
-                    bus.remove(ev, on_done)
+                for off in offs:
+                    off()
             return [s for s in said if s]
 
     async def ask(self, text: str, lang: str, session_id: str) -> list[str]:
